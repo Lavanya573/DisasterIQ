@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DisasterIQ — Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<style>
+.dash-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-bottom:24px; }
+.stat-card  { background:var(--bg2); border:1px solid var(--border); border-radius:12px; padding:18px 20px; }
+.stat-label { font-size:10px; font-weight:600; letter-spacing:.1em; text-transform:uppercase; color:var(--dim); margin-bottom:8px; }
+.stat-val   { font-size:26px; font-weight:700; font-family:'Syne',sans-serif; color:var(--text); line-height:1; }
+.stat-sub   { font-size:11px; color:var(--muted); margin-top:5px; }
+.stat-card.highlight { border-color:rgba(61,219,217,.25); }
+.stat-val.cyan { color:var(--cyan); }
+.stat-val.green { color:var(--green); }
+.stat-val.amber { color:var(--amber); }
+.stat-val.red   { color:var(--red); }
+
+.panel     { background:var(--bg2); border:1px solid var(--border); border-radius:14px; overflow:hidden; margin-bottom:20px; }
+.panel-hdr { padding:14px 18px; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; }
+.panel-title { font-family:'Syne',sans-serif; font-size:14px; font-weight:700; color:var(--text); }
+.panel-badge { font-size:11px; padding:3px 9px; border-radius:5px; background:var(--bg3); color:var(--muted); border:1px solid var(--border); }
+.panel-body  { padding:18px; }
+
+.metric-row { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:14px; }
+.metric-box { background:var(--bg3); border:1px solid var(--border); border-radius:9px; padding:12px 14px; }
+.metric-name{ font-size:10px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; color:var(--dim); margin-bottom:4px; }
+.metric-num { font-size:20px; font-weight:700; font-family:'Syne',sans-serif; }
+.metric-bar { height:4px; background:var(--bg2); border-radius:2px; margin-top:6px; overflow:hidden; }
+.metric-fill{ height:100%; border-radius:2px; }
+
+.label-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+.label-chip { background:var(--bg3); border:1px solid var(--border); border-radius:8px; padding:8px 12px; }
+.lc-name { font-size:11px; font-weight:600; color:var(--muted); text-transform:capitalize; margin-bottom:4px; }
+.lc-bar  { height:3px; background:var(--bg2); border-radius:2px; overflow:hidden; margin-bottom:4px; }
+.lc-fill { height:100%; border-radius:2px; background:var(--cyan); }
+.lc-f1   { font-size:11px; color:var(--dim); }
+
+.dept-table { width:100%; border-collapse:collapse; }
+.dept-table th, .dept-table td { text-align:left; padding:10px 14px; font-size:13px; border-bottom:1px solid var(--border); }
+.dept-table th { font-size:10px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; color:var(--dim); background:var(--bg3); }
+.dept-table tr:last-child td { border-bottom:none; }
+.dept-table td:first-child { font-weight:500; }
+
+.train-cmd { background:var(--bg3); border:1px solid var(--border); border-radius:9px; padding:14px 16px; font-family:monospace; font-size:13px; color:var(--cyan); margin-bottom:10px; }
+.no-model  { text-align:center; padding:32px; color:var(--muted); font-size:13px; }
+.no-model-icon { font-size:36px; margin-bottom:12px; }
+
+@media(max-width:700px){ .dash-grid{grid-template-columns:1fr 1fr;} .metric-row{grid-template-columns:1fr;} .label-grid{grid-template-columns:1fr 1fr;} }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="sidebar-brand"><h1>Disaster<span>IQ</span></h1><p>Unified NLP Intelligence</p></div>
+    <div class="sidebar-user">
+      <div class="user-avatar" style="background:linear-gradient(135deg,#3ddbd9,#58a6ff);">AI</div>
+      <div><div class="user-name">Offline Mode</div><div class="user-role">Dashboard</div></div>
+    </div>
+    <nav>
+      <div class="nav-label">Main</div>
+      <a href="dashboard.html" class="nav-item active"><span class="nav-icon">⬡</span> Dashboard</a>
+      <div class="nav-label">Pages</div>
+      <a href="form.html"  class="nav-item"><span class="nav-icon">📝</span> Report Form</a>
+      <a href="index.html" class="nav-item"><span class="nav-icon">🔍</span> Live Detection</a>
+    </nav>
+    <div class="sidebar-logout"><div class="offline-badge"><span class="off-dot"></span> Fully Offline</div></div>
+  </aside>
+
+  <main class="main">
+    <div class="topbar">
+      <div><h2>Dashboard</h2><p>System status · Model metrics · Department routing</p></div>
+      <div style="display:flex;gap:8px;">
+        <button class="ex-pill" style="padding:8px 14px;border-radius:8px;" onclick="location.href='form.html'">＋ Report</button>
+        <button class="ex-pill" style="padding:8px 14px;border-radius:8px;" onclick="location.href='index.html'">🔍 Detect</button>
+      </div>
+    </div>
+
+    <div class="page-tabs">
+      <div class="page-tab active">Overview</div>
+      <div class="page-tab" onclick="location.href='form.html'">Report</div>
+      <div class="page-tab" onclick="location.href='index.html'">Detect</div>
+    </div>
+
+    <!-- Stat cards -->
+    <div class="dash-grid" id="stat-cards">
+      <div class="stat-card highlight">
+        <div class="stat-label">Trained Model</div>
+        <div class="stat-val cyan" id="s-model">—</div>
+        <div class="stat-sub" id="s-model-sub">Loading...</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Accuracy</div>
+        <div class="stat-val green" id="s-acc">—</div>
+        <div class="stat-sub">On test split</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">F1 Score</div>
+        <div class="stat-val cyan" id="s-f1">—</div>
+        <div class="stat-sub">Weighted avg</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Classes</div>
+        <div class="stat-val amber" id="s-classes">—</div>
+        <div class="stat-sub" id="s-classes-sub">Disaster types</div>
+      </div>
+    </div>
+
+    <!-- Model metrics panel -->
+    <div class="panel">
+      <div class="panel-hdr">
+        <div class="panel-title">Interface 1 — Trained Model Metrics</div>
+        <span class="panel-badge" id="model-badge">Loading...</span>
+      </div>
+      <div class="panel-body" id="metrics-body">
+        <div class="no-model">
+          <div class="no-model-icon">🤖</div>
+          <div style="font-weight:600;color:var(--text);margin-bottom:8px;">No trained model found</div>
+          <div style="margin-bottom:16px;">Run the training script to train a model on your dataset:</div>
+          <div class="train-cmd">cd backend &amp;&amp; python train.py --data demo --model semantic</div>
+          <div style="font-size:12px;color:var(--dim);">This generates a demo dataset and trains automatically.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Department routing reference -->
+    <div class="panel">
+      <div class="panel-hdr">
+        <div class="panel-title">Interface 2 — Department Routing Map</div>
+        <span class="panel-badge">Step 3</span>
+      </div>
+      <div class="panel-body" style="padding:0;">
+        <table class="dept-table">
+          <thead><tr><th>Disaster Type</th><th>Routed Department</th><th>Emergency No.</th></tr></thead>
+          <tbody>
+            <tr><td>🌊 Flood</td><td>Disaster Management Department</td><td>1070</td></tr>
+            <tr><td>🌍 Earthquake</td><td>Emergency Response Team</td><td>1077</td></tr>
+            <tr><td>🌀 Cyclone / Storm / Tsunami</td><td>Emergency Response Team</td><td>1077</td></tr>
+            <tr><td>🔥 Fire / Wildfire</td><td>Fire Department</td><td>101</td></tr>
+            <tr><td>🏥 Injury / Accident</td><td>Hospital</td><td>108</td></tr>
+            <tr><td>🚔 Crime / Violence</td><td>Police Department</td><td>100</td></tr>
+            <tr><td>✅ Normal</td><td colspan="2">No Department — No Emergency</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Pipeline overview -->
+    <div class="panel">
+      <div class="panel-hdr">
+        <div class="panel-title">System Pipeline — How It Works</div>
+        <span class="panel-badge">Architecture</span>
+      </div>
+      <div class="panel-body">
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <div class="metric-box" style="border-color:rgba(88,166,255,.2);">
+            <div class="metric-name" style="color:var(--blue);">Interface 1 — Model Training (train.py)</div>
+            <div style="font-size:12px;color:var(--muted);line-height:1.6;">Dataset (CSV/JSON) → Preprocessing → Sentence-Transformer Embeddings → Logistic Regression / RoBERTa / BiLSTM → model.pkl + metrics.json</div>
+          </div>
+          <div class="metric-box" style="border-color:rgba(61,219,217,.2);">
+            <div class="metric-name" style="color:var(--cyan);">Interface 2 — Live Detection (form.html → app.py)</div>
+            <div style="font-size:12px;color:var(--muted);line-height:1.6;">Form Input → Step 1: Validation → Step 2: Trained Model + Semantic Pipeline → Step 3: Department Routing → Step 4: Severity → Step 5: Alert → Step 6: SMS/Email → Step 7: JSON Output</div>
+          </div>
+          <div class="metric-box" style="border-color:rgba(227,179,65,.2);">
+            <div class="metric-name" style="color:var(--amber);">Fallback Chain</div>
+            <div style="font-size:12px;color:var(--muted);line-height:1.6;">Trained model.pkl → (if unavailable) → Ollama LLaMA reasoning → (if unavailable) → Semantic similarity scoring</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<div class="api-status disconnected" id="api-status">
+  <div class="st-dot"></div><span id="api-text">Checking...</span>
+</div>
+
+<script>
+const API = 'http://127.0.0.1:5000';
+
+async function loadStatus() {
+  try {
+    const [hr, tr] = await Promise.all([
+      fetch(API+'/health'), fetch(API+'/train-status')
+    ]);
+    const health = await hr.json();
+    const tstat  = await tr.json();
+
+    // API badge
+    const as = document.getElementById('api-status');
+    const at = document.getElementById('api-text');
+    if (hr.ok && health.status==='ok') {
+      as.className='api-status connected';
+      at.textContent = `${health.active_model||'semantic'} · Active`;
+    } else { as.className='api-status disconnected'; at.textContent='API Offline'; }
+
+    // Stat cards
+    if (tstat.status === 'loaded') {
+      const m = tstat.metrics || {};
+      document.getElementById('s-model').textContent     = (tstat.model_type||'—').toUpperCase();
+      document.getElementById('s-model-sub').textContent = `${(tstat.label_names||[]).length} classes trained`;
+      document.getElementById('s-acc').textContent       = m.accuracy ? (m.accuracy*100).toFixed(1)+'%' : '—';
+      document.getElementById('s-f1').textContent        = m.f1_score  ? (m.f1_score*100).toFixed(1)+'%'  : '—';
+      document.getElementById('s-classes').textContent   = (tstat.label_names||[]).length;
+      document.getElementById('s-classes-sub').textContent = (tstat.label_names||[]).join(', ');
+      document.getElementById('model-badge').textContent = '✓ Model Loaded';
+      document.getElementById('model-badge').style.cssText='background:rgba(63,185,80,.1);color:var(--green);border-color:rgba(63,185,80,.25);';
+      renderMetrics(tstat.metrics, tstat.label_names);
+    } else {
+      document.getElementById('s-model').textContent = 'None';
+      document.getElementById('model-badge').textContent = '✗ No Model';
+    }
+  } catch(e) {
+    document.getElementById('api-status').className = 'api-status disconnected';
+    document.getElementById('api-text').textContent = 'Backend Offline';
+  }
+}
+
+function renderMetrics(m, labels) {
+  if (!m) return;
+  const body = document.getElementById('metrics-body');
+  const pc   = m.per_class || {};
+  const rows = (labels||[]).map(l => {
+    const s = pc[l] || {};
+    const f = ((s['f1-score']||0)*100).toFixed(0);
+    return `<div class="label-chip">
+      <div class="lc-name">${l.replace(/_/g,' ')}</div>
+      <div class="lc-bar"><div class="lc-fill" style="width:${f}%"></div></div>
+      <div class="lc-f1">F1: ${f}%  P: ${((s.precision||0)*100).toFixed(0)}%  R: ${((s.recall||0)*100).toFixed(0)}%</div>
+    </div>`;
+  }).join('');
+
+  body.innerHTML = `
+    <div class="metric-row">
+      <div class="metric-box"><div class="metric-name">Accuracy</div>
+        <div class="metric-num" style="color:var(--green)">${(m.accuracy*100).toFixed(1)}%</div>
+        <div class="metric-bar"><div class="metric-fill" style="width:${m.accuracy*100}%;background:var(--green)"></div></div></div>
+      <div class="metric-box"><div class="metric-name">F1 Score (weighted)</div>
+        <div class="metric-num" style="color:var(--cyan)">${(m.f1_score*100).toFixed(1)}%</div>
+        <div class="metric-bar"><div class="metric-fill" style="width:${m.f1_score*100}%;background:var(--cyan)"></div></div></div>
+    </div>
+    <div class="metric-row">
+      <div class="metric-box"><div class="metric-name">Precision</div>
+        <div class="metric-num" style="color:var(--blue)">${(m.precision*100).toFixed(1)}%</div>
+        <div class="metric-bar"><div class="metric-fill" style="width:${m.precision*100}%;background:var(--blue)"></div></div></div>
+      <div class="metric-box"><div class="metric-name">Recall</div>
+        <div class="metric-num" style="color:var(--amber)">${(m.recall*100).toFixed(1)}%</div>
+        <div class="metric-bar"><div class="metric-fill" style="width:${m.recall*100}%;background:var(--amber)"></div></div></div>
+    </div>
+    <div style="font-size:10px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);margin-bottom:10px;">Per-Class Performance</div>
+    <div class="label-grid">${rows}</div>
+    <div style="margin-top:12px;font-size:11px;color:var(--dim);">
+      Training samples: ${m.training_samples||'—'}  ·  Test samples: ${m.test_samples||'—'}  ·  Model: ${m.model_type||'—'}
+    </div>`;
+}
+
+loadStatus();
+setInterval(loadStatus, 30000);
+</script>
+</body>
+</html>

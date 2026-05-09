@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DisasterIQ — Report Form</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<style>
+/* ── Form page styles ─────────────────────────── */
+.form-page  { max-width:720px; }
+.form-card  { background:var(--bg2); border:1px solid var(--border); border-radius:16px; padding:28px 32px; margin-bottom:24px; }
+.form-row   { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:16px; }
+.fgroup     { display:flex; flex-direction:column; gap:6px; margin-bottom:0; }
+.fgroup label { font-size:11px; font-weight:600; letter-spacing:.1em; text-transform:uppercase; color:var(--dim); }
+.fgroup input,.fgroup select,.fgroup textarea {
+  background:var(--bg3); border:1px solid var(--border);
+  border-radius:9px; color:var(--text); font-family:'DM Sans',sans-serif;
+  font-size:14px; padding:11px 14px; outline:none; transition:border-color .15s; width:100%;
+}
+.fgroup input:focus,.fgroup select:focus,.fgroup textarea:focus { border-color:var(--cyan); }
+.fgroup textarea { resize:vertical; min-height:100px; }
+.fgroup select   { cursor:pointer; }
+.fgroup input.error,.fgroup textarea.error { border-color:var(--red)!important; }
+.field-err { font-size:11px; color:var(--red); margin-top:3px; display:none; }
+.char-hint { font-size:11px; color:var(--dim); text-align:right; margin-top:4px; }
+
+.form-submit {
+  width:100%; padding:14px; border-radius:11px; border:none;
+  background:var(--cyan); color:#0d1117; font-family:'Syne',sans-serif;
+  font-size:15px; font-weight:700; cursor:pointer; transition:all .15s; letter-spacing:.03em;
+}
+.form-submit:hover:not(:disabled) { background:#2fc8c6; transform:translateY(-1px); }
+.form-submit:disabled { opacity:.5; cursor:not-allowed; }
+
+/* ── Emergency alert banner ───────────────────── */
+.emergency-banner {
+  display:none; position:fixed; top:0; left:0; right:0; z-index:999;
+  background:linear-gradient(90deg,#b91c1c,#dc2626,#b91c1c);
+  background-size:200% auto;
+  animation:bannerSlide 2s linear infinite, bannerPulse 1s ease-in-out infinite;
+  padding:14px 24px; text-align:center;
+}
+.emergency-banner.show { display:flex; align-items:center; justify-content:center; gap:12px; }
+.banner-icon  { font-size:22px; animation:spin 1s linear infinite; }
+.banner-text  { font-family:'Syne',sans-serif; font-size:15px; font-weight:700; color:#fff; letter-spacing:.04em; }
+.banner-close { margin-left:auto; background:rgba(255,255,255,.2); border:none; color:#fff;
+                border-radius:6px; padding:4px 10px; cursor:pointer; font-size:13px; }
+@keyframes bannerSlide { 0%{background-position:0%} 100%{background-position:200%} }
+@keyframes bannerPulse { 0%,100%{opacity:1} 50%{opacity:.85} }
+@keyframes spin        { from{transform:rotate(0)} to{transform:rotate(360deg)} }
+
+/* ── Body flash when disaster ─────────────────── */
+body.disaster-flash { animation:bodyFlash .5s ease-out 2; }
+@keyframes bodyFlash { 0%,100%{background:var(--bg)} 50%{background:#1a0505} }
+
+/* ── Pipeline steps ───────────────────────────── */
+.pipeline-wrap  { display:none; }
+.pipeline-wrap.visible { display:block; }
+.pipeline-title { font-size:11px; font-weight:600; letter-spacing:.1em; text-transform:uppercase; color:var(--dim); margin-bottom:14px; }
+.steps-list     { display:flex; flex-direction:column; gap:6px; }
+.step-item      { display:flex; align-items:flex-start; gap:12px; padding:12px 14px; border-radius:10px; border:1px solid var(--border); background:var(--bg2); transition:all .25s; }
+.step-item.active  { border-color:rgba(88,166,255,.4); background:rgba(88,166,255,.05); }
+.step-item.done    { border-color:rgba(61,219,217,.3);  background:rgba(61,219,217,.05); }
+.step-item.error-s { border-color:rgba(248,81,73,.35);  background:rgba(248,81,73,.05);  }
+.step-num { width:24px; height:24px; border-radius:50%; background:var(--bg3); border:1px solid var(--border); display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:700; color:var(--muted); flex-shrink:0; transition:all .2s; }
+.step-item.active .step-num  { background:rgba(88,166,255,.2); border-color:var(--blue); color:var(--blue); }
+.step-item.done   .step-num  { background:rgba(61,219,217,.15); border-color:var(--cyan); color:var(--cyan); }
+.step-item.error-s .step-num { background:rgba(248,81,73,.12); border-color:var(--red); color:var(--red); }
+.step-label { font-size:12px; font-weight:600; color:var(--muted); }
+.step-item.active .step-label  { color:var(--blue); }
+.step-item.done   .step-label  { color:var(--cyan); }
+.step-item.error-s .step-label { color:var(--red); }
+.step-val { font-size:12px; color:var(--muted); margin-top:2px; display:none; }
+.step-val.show { display:block; }
+
+/* ── Result card ──────────────────────────────── */
+.result-card  { display:none; border-radius:14px; border:1px solid var(--border); overflow:hidden; margin-bottom:20px; }
+.result-card.visible  { display:block; }
+.result-card.disaster { border-color:rgba(248,81,73,.5); }
+.result-card.safe     { border-color:rgba(61,219,217,.3); }
+.result-header { padding:16px 20px; display:flex; align-items:center; gap:12px; }
+.result-card.disaster .result-header { background:rgba(248,81,73,.1); }
+.result-card.safe     .result-header { background:rgba(61,219,217,.06); }
+.result-icon  { font-size:24px; }
+.result-title { font-family:'Syne',sans-serif; font-size:17px; font-weight:700; }
+.result-card.disaster .result-title { color:var(--red); }
+.result-card.safe     .result-title { color:var(--cyan); }
+.result-conf  { margin-left:auto; font-size:12px; color:var(--muted); }
+
+.result-grid  { display:grid; grid-template-columns:1fr 1fr; border-top:1px solid var(--border); }
+.result-cell  { padding:14px 18px; border-right:1px solid var(--border); border-bottom:1px solid var(--border); }
+.result-cell:nth-child(even) { border-right:none; }
+.result-cell.full { grid-column:1/-1; border-right:none; }
+.rcl { font-size:10px; font-weight:600; letter-spacing:.1em; text-transform:uppercase; color:var(--dim); margin-bottom:4px; }
+.rcv { font-size:14px; font-weight:600; color:var(--text); text-transform:capitalize; }
+
+/* dept tag */
+.dept-tag   { display:inline-block; padding:4px 10px; border-radius:6px; font-size:12px; font-weight:600; }
+.dept-fire  { background:rgba(248,81,73,.12);  color:var(--red);   border:1px solid rgba(248,81,73,.3); }
+.dept-flood { background:rgba(88,166,255,.1);  color:var(--blue);  border:1px solid rgba(88,166,255,.3); }
+.dept-police{ background:rgba(227,179,65,.1);  color:var(--amber); border:1px solid rgba(227,179,65,.3); }
+.dept-hosp  { background:rgba(61,219,217,.08); color:var(--cyan);  border:1px solid rgba(61,219,217,.25); }
+.dept-ert   { background:rgba(248,81,73,.08);  color:#ff79c6;      border:1px solid rgba(255,121,198,.3); }
+.dept-none  { background:rgba(63,185,80,.08);  color:var(--green); border:1px solid rgba(63,185,80,.25); }
+
+/* severity */
+.sev-badge    { padding:3px 8px; border-radius:4px; font-size:11px; font-weight:700; text-transform:uppercase; }
+.sev-critical { background:rgba(248,81,73,.25); color:#f85149; border:1px solid rgba(248,81,73,.5); }
+.sev-high     { background:rgba(248,81,73,.12); color:#f85149; border:1px solid rgba(248,81,73,.25); }
+.sev-medium   { background:rgba(227,179,65,.12);color:#e3b341; border:1px solid rgba(227,179,65,.3); }
+.sev-low      { background:rgba(61,219,217,.08);color:#3ddbd9; border:1px solid rgba(61,219,217,.2); }
+
+/* contact row */
+.contact-row { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-top:4px; }
+.contact-chip{ display:flex; align-items:center; gap:5px; padding:4px 9px; border-radius:6px; font-size:11px; font-weight:600; background:var(--bg3); border:1px solid var(--border); color:var(--muted); }
+
+/* alert + sound */
+.alert-box   { padding:14px 18px; background:rgba(248,81,73,.06); border-top:1px solid rgba(248,81,73,.2); }
+.alert-label { font-size:10px; font-weight:600; letter-spacing:.1em; text-transform:uppercase; color:var(--dim); margin-bottom:6px; }
+.alert-text  { font-size:13px; color:var(--text); line-height:1.6; }
+.sound-row   { padding:10px 18px; border-top:1px solid var(--border); display:flex; align-items:center; gap:8px; }
+.sound-badge { display:flex; align-items:center; gap:6px; padding:5px 12px; border-radius:6px; font-size:12px; font-weight:600; }
+.sound-on  { background:rgba(248,81,73,.12); color:var(--red);   border:1px solid rgba(248,81,73,.3); }
+.sound-off { background:rgba(63,185,80,.08); color:var(--green); border:1px solid rgba(63,185,80,.25); }
+.sound-dot { width:7px; height:7px; border-radius:50%; }
+.sound-on  .sound-dot { background:var(--red);   animation:pulse 1s infinite; }
+.sound-off .sound-dot { background:var(--green); }
+.siren-btn { padding:5px 12px; border-radius:6px; border:1px solid var(--border); background:var(--bg3); color:var(--muted); font-size:11px; cursor:pointer; }
+.siren-btn:hover { background:var(--bg4,#2d333b); color:var(--text); }
+
+/* notifications */
+.notif-row  { padding:12px 18px; border-top:1px solid var(--border); display:flex; flex-wrap:wrap; gap:6px; }
+.notif-tag  { display:flex; align-items:center; gap:5px; padding:4px 10px; border-radius:6px; font-size:11px; font-weight:600; background:rgba(63,185,80,.08); color:var(--green); border:1px solid rgba(63,185,80,.2); }
+.notif-tag.simulated { color:var(--muted); background:var(--bg3); border-color:var(--border); }
+
+/* json */
+.json-toggle { font-size:11px; color:var(--dim); cursor:pointer; padding:8px 18px; border-top:1px solid var(--border); transition:color .15s; }
+.json-toggle:hover { color:var(--muted); }
+.json-raw    { display:none; padding:12px 18px; border-top:1px solid var(--border); }
+.json-raw.open { display:block; }
+.json-raw pre{ font-family:monospace; font-size:11px; color:var(--cyan); white-space:pre-wrap; overflow-x:auto; }
+
+/* prescreen */
+.prescreen-box { margin:12px 0; display:none; }
+
+@media(max-width:600px){ .form-row{grid-template-columns:1fr;} .result-grid{grid-template-columns:1fr;} }
+</style>
+</head>
+<body>
+
+<!-- ── Emergency Banner ──────────────────────────────────────── -->
+<div class="emergency-banner" id="emergency-banner">
+  <span class="banner-icon">🚨</span>
+  <span class="banner-text" id="banner-text">⚠️ DISASTER DETECTED</span>
+  <button class="banner-close" onclick="dismissBanner()">✕ Dismiss</button>
+</div>
+
+<!-- ── Siren audio (Web Audio API — no file needed) ────────── -->
+<audio id="siren-audio" loop></audio>
+
+<div class="app">
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-brand"><h1>Disaster<span>IQ</span></h1><p>Unified NLP Intelligence</p></div>
+    <div class="sidebar-user">
+      <div class="user-avatar" style="background:linear-gradient(135deg,#3ddbd9,#58a6ff);">AI</div>
+      <div><div class="user-name">Offline Mode</div><div class="user-role">Reporter Panel</div></div>
+    </div>
+    <nav>
+      <div class="nav-label">Main</div>
+      <a href="dashboard.html" class="nav-item"><span class="nav-icon">⬡</span> Dashboard</a>
+      <div class="nav-label">Pages</div>
+      <a href="form.html" class="nav-item active"><span class="nav-icon">📝</span> Report Form</a>
+      <a href="index.html" class="nav-item"><span class="nav-icon">🔍</span> Live Detection</a>
+    </nav>
+    <div class="sidebar-logout"><div class="offline-badge"><span class="off-dot"></span> Fully Offline</div></div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+    <div class="topbar">
+      <div>
+        <h2>Disaster Report Form</h2>
+        <p>Submit incident · 8-step AI pipeline · Department routing · Emergency alerts</p>
+      </div>
+      <button class="ex-pill" style="padding:8px 14px;border-radius:8px;" onclick="location.href='index.html'">🔍 Live Detect</button>
+    </div>
+
+    <div class="page-tabs">
+      <div class="page-tab" onclick="location.href='dashboard.html'">Overview</div>
+      <div class="page-tab active">Report</div>
+      <div class="page-tab" onclick="location.href='index.html'">Detect</div>
+    </div>
+
+    <div class="form-page">
+
+      <!-- RESULT CARD -->
+      <div class="result-card" id="result-card">
+        <div class="result-header">
+          <span class="result-icon" id="r-icon">⚠️</span>
+          <div>
+            <div class="result-title" id="r-title">—</div>
+            <div style="font-size:12px;color:var(--muted);margin-top:2px;" id="r-sub">—</div>
+          </div>
+          <div class="result-conf" id="r-conf">—</div>
+        </div>
+        <div class="result-grid">
+          <div class="result-cell"><div class="rcl">Disaster Type</div><div class="rcv" id="r-type">—</div></div>
+          <div class="result-cell"><div class="rcl">Severity</div><div class="rcv" id="r-sev">—</div></div>
+          <div class="result-cell full">
+            <div class="rcl">Department</div>
+            <div class="rcv" id="r-dept">—</div>
+            <div class="contact-row" id="r-contact-row"></div>
+          </div>
+          <div class="result-cell"><div class="rcl">Location</div><div class="rcv" id="r-loc">—</div></div>
+          <div class="result-cell"><div class="rcl">Language</div><div class="rcv" id="r-lang">—</div></div>
+          <div class="result-cell"><div class="rcl">Engine</div><div class="rcv" id="r-eng" style="font-size:11px;">—</div></div>
+          <div class="result-cell"><div class="rcl">Confidence</div><div class="rcv" id="r-confval">—</div></div>
+        </div>
+        <!-- Alert message -->
+        <div class="alert-box" id="r-alert-box">
+          <div class="alert-label">Alert Message</div>
+          <div class="alert-text" id="r-alert">—</div>
+        </div>
+        <!-- Step 7: Sound flag -->
+        <div class="sound-row" id="r-sound-row">
+          <div class="sound-badge sound-off" id="r-sound-badge">
+            <span class="sound-dot"></span>
+            <span id="r-sound-label">No Sound</span>
+          </div>
+          <button class="siren-btn" id="r-siren-btn" onclick="toggleSiren()" style="display:none;">
+            🔇 Stop Siren
+          </button>
+          <span style="font-size:11px;color:var(--dim);margin-left:4px;" id="r-sound-info"></span>
+        </div>
+        <!-- Notifications sent -->
+        <div class="notif-row" id="r-notifs"></div>
+        
+        <!-- Submit Another Button -->
+        <div style="padding:16px 20px; border-top:1px solid var(--border); text-align:center;">
+          <button class="form-submit" onclick="resetForm()" style="background:var(--bg3); color:var(--text); border:1px solid var(--border);">
+            ➕ Submit Another Report
+          </button>
+        </div>
+
+        <!-- Raw JSON -->
+        <div class="json-toggle" onclick="document.getElementById('r-json').classList.toggle('open')">▶ Raw JSON (Step 8 Output)</div>
+        <div class="json-raw" id="r-json"><pre id="r-json-pre"></pre></div>
+      </div>
+
+      <!-- FORM CARD -->
+      <div class="form-card" id="form-card">
+        <div class="form-row">
+          <div class="fgroup">
+            <label>Reporter Name <span style="color:var(--red)">*</span></label>
+            <input type="text" id="f-name" placeholder="Your full name" autocomplete="off">
+            <span class="field-err" id="e-name">Name is required</span>
+          </div>
+          <div class="fgroup">
+            <label>Phone Number <span style="color:var(--red)">*</span></label>
+            <input type="tel" id="f-phone" placeholder="10-digit number" maxlength="10" autocomplete="off">
+            <span class="field-err" id="e-phone">Must be exactly 10 digits</span>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="fgroup">
+            <label>Location <span style="color:var(--red)">*</span></label>
+            <input type="text" id="f-location" placeholder="City, area, landmark" autocomplete="off">
+            <span class="field-err" id="e-location">Location is required</span>
+          </div>
+          <div class="fgroup">
+            <label>Incident Type (optional)</label>
+            <select id="f-inctype">
+              <option value="">— Let AI detect —</option>
+              <option value="flood">Flood</option>
+              <option value="fire">Fire</option>
+              <option value="earthquake">Earthquake</option>
+              <option value="cyclone">Cyclone / Storm</option>
+              <option value="accident">Road Accident</option>
+              <option value="injury">Injury / Medical</option>
+              <option value="crime">Crime / Violence</option>
+              <option value="other">Other Emergency</option>
+            </select>
+          </div>
+        </div>
+        <div class="fgroup" style="margin-bottom:8px;">
+          <label>Incident Description <span style="color:var(--red)">*</span> — any language</label>
+          <textarea id="f-message" placeholder="Describe the emergency. You can type in English, Hindi, Hinglish, or Urdu." maxlength="600"></textarea>
+          <div class="char-hint"><span id="msg-len">0</span>/600</div>
+          <span class="field-err" id="e-message">Message is required</span>
+        </div>
+        <!-- AI pre-screen -->
+        <div class="prescreen-box" id="prescreen-box"><div id="prescreen-inner"></div></div>
+        <button class="form-submit" id="submit-btn" onclick="submitReport()">Submit Emergency Report</button>
+        <div id="submit-msg" style="display:none;margin-top:12px;padding:11px 14px;border-radius:9px;font-size:13px;"></div>
+      </div>
+
+      <!-- PIPELINE STEPS (8 steps) -->
+      <div class="pipeline-wrap" id="pipeline-wrap">
+        <div class="pipeline-title">Processing Pipeline — 8 Steps</div>
+        <div class="steps-list">
+          <div class="step-item" id="step-1"><div class="step-num">1</div><div><div class="step-label">Validation</div><div class="step-val" id="sv-1"></div></div></div>
+          <div class="step-item" id="step-2"><div class="step-num">2</div><div><div class="step-label">Disaster Detection (NLP Model)</div><div class="step-val" id="sv-2"></div></div></div>
+          <div class="step-item" id="step-3"><div class="step-num">3</div><div><div class="step-label">Department Mapping + Contact Lookup</div><div class="step-val" id="sv-3"></div></div></div>
+          <div class="step-item" id="step-4"><div class="step-num">4</div><div><div class="step-label">Severity Detection</div><div class="step-val" id="sv-4"></div></div></div>
+          <div class="step-item" id="step-5"><div class="step-num">5</div><div><div class="step-label">Alert Message Generation</div><div class="step-val" id="sv-5"></div></div></div>
+          <div class="step-item" id="step-6"><div class="step-num">6</div><div><div class="step-label">Notification Dispatch (SMS + Email)</div><div class="step-val" id="sv-6"></div></div></div>
+          <div class="step-item" id="step-7"><div class="step-num">7</div><div><div class="step-label">Frontend Alert — Sound + Visual</div><div class="step-val" id="sv-7"></div></div></div>
+          <div class="step-item" id="step-8"><div class="step-num">8</div><div><div class="step-label">Final JSON Output</div><div class="step-val" id="sv-8"></div></div></div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<div class="api-status disconnected" id="api-status">
+  <div class="st-dot"></div><span id="api-text">Checking...</span>
+</div>
+
+<script>
+const API = 'http://127.0.0.1:5000';
+let psTimer   = null;
+let sirenCtx  = null;
+let sirenNode = null;
+let sirenPlaying = false;
+
+// ── Char counter ───────────────────────────────────────────────
+document.getElementById('f-message').addEventListener('input', function() {
+  document.getElementById('msg-len').textContent = this.value.length;
+  clearTimeout(psTimer);
+  const t = this.value.trim();
+  if (t.length < 5) { document.getElementById('prescreen-box').style.display='none'; return; }
+  psTimer = setTimeout(() => prescreenText(t), 800);
+});
+document.getElementById('f-phone').addEventListener('input', function() {
+  this.value = this.value.replace(/\D/g,'').slice(0,10);
+});
+
+// ── Pre-screen ─────────────────────────────────────────────────
+async function prescreenText(text) {
+  const box = document.getElementById('prescreen-box');
+  const inner = document.getElementById('prescreen-inner');
+  box.style.display = 'block';
+  inner.innerHTML = '<div style="font-size:12px;color:var(--muted);padding:8px 0;">AI pre-screening...</div>';
+  try {
+    const r = await fetch(API+'/analyze',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text})});
+    const d = await r.json();
+    const isD = d.is_disaster;
+    const col = isD ? '#f85149' : '#3ddbd9';
+    const bg  = isD ? 'rgba(248,81,73,0.06)' : 'rgba(61,219,217,0.06)';
+    const bdr = isD ? 'rgba(248,81,73,0.25)' : 'rgba(61,219,217,0.2)';
+    const pct = Math.round((d.confidence||0)*100);
+    const sem = d._semantic || {};
+    inner.innerHTML = `
+      <div style="padding:12px 14px;background:${bg};border:1px solid ${bdr};border-radius:9px;font-size:13px;">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+          <div style="width:7px;height:7px;border-radius:50%;background:${col};flex-shrink:0;"></div>
+          <strong style="color:${col};">Pre-Screen: ${isD?'⚠ Disaster Detected':'✓ Non-Disaster'}</strong>
+          <span style="margin-left:auto;font-size:11px;color:var(--muted);">${(d.disaster_type||'?').replace(/_/g,' ')} · ${pct}%</span>
+        </div>
+        <div style="color:var(--muted);margin-bottom:8px;">${d.explanation||''}</div>
+        ${sem.disaster_score !== undefined ? `
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span style="font-size:11px;color:var(--dim);width:130px;flex-shrink:0;">Disaster similarity</span>
+          <div style="flex:1;height:4px;background:var(--bg3);border-radius:2px;overflow:hidden;">
+            <div style="height:100%;background:${col};width:${Math.round(sem.disaster_score*100)}%;border-radius:2px;"></div>
+          </div>
+          <span style="font-size:11px;color:${col};width:30px;text-align:right;">${Math.round(sem.disaster_score*100)}%</span>
+        </div>` : ''}
+      </div>`;
+  } catch(e) {
+    inner.innerHTML = '<div style="font-size:11px;color:var(--dim);padding:6px 0;">Pre-screen unavailable</div>';
+  }
+}
+
+// ── Validation UI ──────────────────────────────────────────────
+function validateField(id, errId, ok, msg) {
+  const el = document.getElementById(id);
+  const er = document.getElementById(errId);
+  if (!ok) { el.classList.add('error'); er.textContent=msg; er.style.display='block'; return false; }
+  el.classList.remove('error'); er.style.display='none'; return true;
+}
+
+// ── Step animator ──────────────────────────────────────────────
+function setStep(n, state, msg) {
+  const el = document.getElementById('step-'+n);
+  const vl = document.getElementById('sv-'+n);
+  if (!el) return;
+  el.className = 'step-item ' + state;
+  if (msg) { vl.textContent=msg; vl.className='step-val show'; }
+}
+
+// ── Siren (Web Audio API — works offline, no file needed) ──────
+function startSiren() {
+  if (sirenPlaying) return;
+  try {
+    sirenCtx  = new (window.AudioContext || window.webkitAudioContext)();
+    sirenNode = sirenCtx.createOscillator();
+    const gain = sirenCtx.createGain();
+    sirenNode.connect(gain);
+    gain.connect(sirenCtx.destination);
+    sirenNode.type = 'sawtooth';
+    gain.gain.setValueAtTime(0.3, sirenCtx.currentTime);
+    // Oscillate frequency: low→high→low like a siren
+    let t = sirenCtx.currentTime;
+    for (let i = 0; i < 30; i++) {
+      sirenNode.frequency.setValueAtTime(440 + (i%2===0 ? 220 : 0), t);
+      t += 0.4;
+    }
+    sirenNode.start();
+    sirenPlaying = true;
+    document.getElementById('r-siren-btn').textContent = '🔇 Stop Siren';
+  } catch(e) { console.warn('Web Audio not available:', e); }
+}
+function stopSiren() {
+  if (!sirenPlaying) return;
+  try { sirenNode.stop(); sirenCtx.close(); } catch(e) {}
+  sirenPlaying = false;
+  document.getElementById('r-siren-btn').textContent = '🔊 Play Siren';
+}
+function toggleSiren() {
+  sirenPlaying ? stopSiren() : startSiren();
+}
+
+// ── Emergency banner ───────────────────────────────────────────
+function showBanner(label, severity) {
+  const banner = document.getElementById('emergency-banner');
+  const text   = document.getElementById('banner-text');
+  const sev    = (severity||'').toUpperCase();
+  text.textContent = `⚠️ DISASTER DETECTED: ${(label||'').toUpperCase()} — ${sev} SEVERITY`;
+  banner.className = 'emergency-banner show';
+  // Flash body
+  document.body.classList.add('disaster-flash');
+  setTimeout(() => document.body.classList.remove('disaster-flash'), 1200);
+}
+function dismissBanner() {
+  document.getElementById('emergency-banner').className = 'emergency-banner';
+  stopSiren();
+}
+
+// ── Submit ─────────────────────────────────────────────────────
+async function submitReport() {
+  const name     = document.getElementById('f-name').value.trim();
+  const phone    = document.getElementById('f-phone').value.trim();
+  const location = document.getElementById('f-location').value.trim();
+  const message  = document.getElementById('f-message').value.trim();
+
+  let ok = true;
+  ok = validateField('f-name',    'e-name',    name.length>0,          'Name is required')     && ok;
+  ok = validateField('f-phone',   'e-phone',   /^\d{10}$/.test(phone), 'Must be exactly 10 digits') && ok;
+  ok = validateField('f-location','e-location',location.length>0,      'Location is required') && ok;
+  ok = validateField('f-message', 'e-message', message.length>=3,      'Message is required')  && ok;
+  if (!ok) return;
+
+  const btn     = document.getElementById('submit-btn');
+  const wrap    = document.getElementById('pipeline-wrap');
+  const resCard = document.getElementById('result-card');
+  btn.disabled  = true;
+  btn.textContent = 'Processing...';
+  wrap.className  = 'pipeline-wrap visible';
+  resCard.className = 'result-card';
+  for(let i=1;i<=8;i++) setStep(i,'','');
+
+  // Step 1 animate
+  setStep(1,'active','Validating all fields...');
+  await delay(400);
+  setStep(1,'done',`✓ Valid — Phone: ${phone.slice(0,3)}*****${phone.slice(-2)}`);
+
+  // Step 2 — API call
+  setStep(2,'active','Running NLP model analysis...');
+
+  try {
+    const r = await fetch(API+'/report',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({name,phone,location,message})
+    });
+    const d = await r.json();
+
+    if (d.status === 'error') {
+      setStep(2,'error-s','✗ '+d.message);
+      showMsg(d.message,'error');
+      btn.disabled=false; btn.textContent='Submit Emergency Report';
+      return;
+    }
+
+    // Animate steps 2-8 with real data
+    setStep(2,'done',`✓ ${d._engine||'semantic'} → ${d.predicted_label} · ${Math.round(d.confidence*100)}% conf`);
+    await delay(300);
+
+    setStep(3,'active','Looking up department contact...');
+    await delay(350);
+    const dc = d.department_contact || {};
+    const dcStr = [dc.email,dc.phone].filter(Boolean).join(' · ') || 'N/A';
+    setStep(3,'done',`✓ ${d.department} · ${dcStr}`);
+
+    setStep(4,'active','Scanning for severity keywords...');
+    await delay(300);
+    setStep(4,'done',`✓ Severity: ${(d.severity||'low').toUpperCase()}`);
+
+    setStep(5,'active','Composing alert message...');
+    await delay(300);
+    setStep(5,'done','✓ Alert message ready');
+
+    setStep(6,'active','Dispatching SMS + Email notifications...');
+    await delay(400);
+    const nc = (d.notifications_sent||[]).length;
+    setStep(6,'done',`✓ ${nc} notification(s) dispatched`);
+
+    // Step 7 — sound + visual
+    setStep(7,'active','Triggering frontend alert...');
+    await delay(300);
+    if (d.play_sound) {
+      showBanner(d.predicted_label, d.severity);
+      startSiren();
+      setStep(7,'done','✓ Siren playing · Banner shown · UI highlighted');
+    } else {
+      setStep(7,'done','✓ No sound — non-emergency');
+    }
+
+    setStep(8,'done','✓ Final JSON ready (expand below)');
+
+    renderResult(d);
+    btn.textContent = '✓ Report Submitted';
+    setTimeout(()=>{ btn.disabled=false; btn.textContent='Submit New Report'; },3000);
+
+  } catch(e) {
+    setStep(2,'error-s','✗ Backend offline — start Flask on port 5000');
+    showMsg('Backend offline. Run: python backend/app.py','error');
+    btn.disabled=false; btn.textContent='Submit Emergency Report';
+  }
+}
+
+// ── Render result card ─────────────────────────────────────────
+function renderResult(d) {
+  const card = document.getElementById('result-card');
+  const isD  = d.prediction === 'Disaster';
+  card.className = 'result-card visible ' + (isD ? 'disaster' : 'safe');
+
+  document.getElementById('r-icon').textContent  = isD ? '🚨' : '✅';
+  document.getElementById('r-title').textContent = isD ? 'DISASTER DETECTED' : 'NO EMERGENCY DETECTED';
+  document.getElementById('r-sub').textContent   = d.explanation || '';
+  document.getElementById('r-conf').textContent  = Math.round((d.confidence||0)*100) + '% confidence';
+
+  document.getElementById('r-type').textContent    = (d.predicted_label||'—').replace(/_/g,' ');
+  document.getElementById('r-sev').innerHTML        = sevBadge(d.severity);
+  document.getElementById('r-loc').textContent      = d.location || '—';
+  document.getElementById('r-lang').textContent     = d.language_detected || '—';
+  document.getElementById('r-eng').textContent      = d._engine || '—';
+  document.getElementById('r-confval').textContent  = Math.round((d.confidence||0)*100)+'%';
+
+  // Department + contact
+  document.getElementById('r-dept').innerHTML = deptTag(d.department||'—');
+  const dc = d.department_contact || {};
+  const crow = document.getElementById('r-contact-row');
+  crow.innerHTML = '';
+  if (dc.email) crow.innerHTML += `<div class="contact-chip">✉ ${esc(dc.email)}</div>`;
+  if (dc.phone) crow.innerHTML += `<div class="contact-chip">📞 ${esc(dc.phone)}</div>`;
+  if (!dc.email && !dc.phone) crow.innerHTML = '<div class="contact-chip" style="color:var(--dim);">No contact — no emergency</div>';
+
+  // Alert message
+  document.getElementById('r-alert').textContent = d.alert_message || '—';
+
+  // Sound flag (Step 7)
+  const soundBadge = document.getElementById('r-sound-badge');
+  const soundLabel = document.getElementById('r-sound-label');
+  const sirenBtn   = document.getElementById('r-siren-btn');
+  const soundInfo  = document.getElementById('r-sound-info');
+  if (d.play_sound) {
+    soundBadge.className = 'sound-badge sound-on';
+    soundLabel.textContent = '🔊 Siren Active';
+    sirenBtn.style.display = 'inline-block';
+    soundInfo.textContent = 'Emergency siren triggered — click to stop';
+  } else {
+    soundBadge.className = 'sound-badge sound-off';
+    soundLabel.textContent = '✓ No Sound';
+    sirenBtn.style.display = 'none';
+    soundInfo.textContent = 'No emergency — silent mode';
+  }
+
+  // Notifications
+  const nr = document.getElementById('r-notifs');
+  const notifs = d.notifications_sent || [];
+  if (notifs.length) {
+    nr.innerHTML = '<span style="font-size:11px;color:var(--dim);margin-right:4px;">Notifications:</span>' +
+      notifs.map(n => {
+        const sim = n.includes('simulated');
+        return `<div class="notif-tag ${sim?'simulated':''}">${sim?'⚡':'✓'} ${esc(n)}</div>`;
+      }).join('');
+  } else {
+    nr.innerHTML = '<span style="font-size:12px;color:var(--dim);">No notifications — non-emergency</span>';
+  }
+
+  // Step 8 JSON
+  document.getElementById('r-json-pre').textContent = JSON.stringify(d, null, 2);
+  document.getElementById('result-card').scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+// ── Helpers ────────────────────────────────────────────────────
+function sevBadge(s) {
+  const cls = {critical:'sev-critical',high:'sev-high',medium:'sev-medium',low:'sev-low'}[(s||'low').toLowerCase()]||'sev-low';
+  return `<span class="sev-badge ${cls}">${(s||'low').toUpperCase()}</span>`;
+}
+function deptTag(dept) {
+  const m = {
+    'Fire Department':'dept-fire','Disaster Management':'dept-flood',
+    'Disaster Management Department':'dept-flood','Police Department':'dept-police',
+    'Hospital Emergency':'dept-hosp','Hospital':'dept-hosp','Ambulance Service':'dept-hosp',
+    'Emergency Response Team':'dept-ert',
+  };
+  const cls = m[dept] || 'dept-none';
+  return `<span class="dept-tag ${cls}">${esc(dept)}</span>`;
+}
+function esc(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function delay(ms){ return new Promise(r=>setTimeout(r,ms)); }
+function showMsg(msg,type){
+  const el = document.getElementById('submit-msg');
+  el.style.cssText=`display:block;padding:11px 14px;border-radius:9px;font-size:13px;
+    ${type==='error'?'background:rgba(248,81,73,0.1);border:1px solid rgba(248,81,73,0.3);color:#f85149;'
+                   :'background:rgba(61,219,217,0.08);border:1px solid rgba(61,219,217,0.25);color:#3ddbd9;'}`;
+  el.textContent = msg;
+}
+
+// ── Reset Form ──────────────────────────────────────────────────
+function resetForm() {
+  // Clear inputs
+  document.getElementById('f-name').value = '';
+  document.getElementById('f-phone').value = '';
+  document.getElementById('f-location').value = '';
+  document.getElementById('f-inctype').value = '';
+  document.getElementById('f-message').value = '';
+  document.getElementById('msg-len').textContent = '0';
+  
+  // Hide UI elements
+  document.getElementById('result-card').className = 'result-card';
+  document.getElementById('pipeline-wrap').className = 'pipeline-wrap';
+  document.getElementById('prescreen-box').style.display = 'none';
+  document.getElementById('submit-msg').style.display = 'none';
+  
+  // Reset button
+  const btn = document.getElementById('submit-btn');
+  btn.disabled = false;
+  btn.textContent = 'Submit Emergency Report';
+  
+  // Stop siren/banner
+  dismissBanner();
+  
+  // Scroll to top
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+
+// ── Health check ───────────────────────────────────────────────
+(async()=>{
+  try {
+    const r = await fetch(API+'/health');
+    const d = await r.json();
+    const s = document.getElementById('api-status');
+    const t = document.getElementById('api-text');
+    if (r.ok && d.status==='ok'){
+      s.className='api-status connected';
+      t.textContent = d.trained_model==='loaded'
+        ? `Model: ${d.trained_model_type} · Active`
+        : 'Intelligence Active';
+    } else { s.className='api-status disconnected'; t.textContent='API Offline'; }
+  } catch { document.getElementById('api-status').className='api-status disconnected'; }
+})();
+</script>
+</body>
+</html>

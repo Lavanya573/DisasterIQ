@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DisasterIQ — Live Detection (Offline)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="app">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <h1>Disaster<span>IQ</span></h1>
+      <p>Unified NLP Intelligence</p>
+    </div>
+    <div class="sidebar-user" id="sidebar-user">
+      <div class="user-avatar" id="user-av">AI</div>
+      <div>
+        <div class="user-name" id="user-name">Offline Mode</div>
+        <div class="user-role">LLaMA Powered</div>
+      </div>
+    </div>
+    <nav>
+      <div class="nav-label">Main</div>
+      <a href="dashboard.html" class="nav-item"><span class="nav-icon">⬡</span> Dashboard</a>
+      <div class="nav-label">Pages</div>
+      <a href="form.html" class="nav-item"><span class="nav-icon">📝</span> Report Form</a>
+      <a href="index.html" class="nav-item active"><span class="nav-icon">🔍</span> Live Detection</a>
+    </nav>
+    <div class="sidebar-logout">
+      <div class="offline-badge">
+        <span class="off-dot"></span> Fully Offline
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+    <div class="topbar">
+      <div>
+        <h2>Live Detection</h2>
+        <p>LLaMA NLP · Offline · Multilingual · No API keys</p>
+      </div>
+      <div style="display:flex;gap:10px;">
+        <button class="ex-pill" style="padding:8px 14px;border-radius:8px;" onclick="location.href='dashboard.html'">← Dashboard</button>
+        <button class="ex-pill" style="padding:8px 14px;border-radius:8px;" onclick="location.href='form.html'">＋ Report</button>
+      </div>
+    </div>
+
+    <div class="page-tabs">
+      <div class="page-tab" onclick="location.href='dashboard.html'">Overview</div>
+      <div class="page-tab" onclick="location.href='form.html'">Report</div>
+      <div class="page-tab active">Detect</div>
+    </div>
+
+    <!-- Model selector -->
+    <div class="model-bar" id="model-bar">
+      <span class="model-label">Model:</span>
+      <select id="model-select" onchange="updateModel(this.value)">
+        <option value="llama3">llama3</option>
+        <option value="llama3.2">llama3.2</option>
+        <option value="mistral">mistral</option>
+        <option value="phi3">phi3</option>
+        <option value="gemma2">gemma2</option>
+      </select>
+      <span class="model-hint" id="model-hint">Loading available models…</span>
+    </div>
+
+    <div class="detect-wrap">
+
+      <div class="detect-card">
+        <div class="tweet-row">
+          <div class="tweet-av">U</div>
+          <textarea id="tweet-area" rows="4" maxlength="500"
+            placeholder="Type in any language — English, Hindi, Hinglish, Urdu… try 'bhukamp', 'baadh aayi hai', or any disaster text"></textarea>
+        </div>
+
+        <div class="detect-divider"></div>
+
+        <div class="result-bar idle" id="result-bar">
+          <div class="result-dot"></div>
+          <span class="result-label">Waiting for input…</span>
+        </div>
+
+        <div id="nlp-panel" class="nlp-panel" style="display:none;"></div>
+
+        <div class="char-count"><span id="char-count">0</span> / 500</div>
+
+        <div class="badges">
+          <div class="badge"><div class="badge-dot" style="background:var(--cyan)"></div> LLaMA NLP</div>
+          <div class="badge"><div class="badge-dot" style="background:var(--blue)"></div> Fully Offline</div>
+          <div class="badge"><div class="badge-dot" style="background:var(--amber)"></div> Multilingual</div>
+          <div class="badge"><div class="badge-dot" style="background:#ff79c6"></div> Transliteration</div>
+        </div>
+      </div>
+
+      <!-- Example pills -->
+      <div class="examples">
+        <div class="examples-label">Try an example</div>
+        <div class="ex-pills">
+          <button class="ex-pill" data-text="A massive earthquake struck the coast of Japan, buildings are collapsing and people are trapped!">🌍 Earthquake</button>
+          <button class="ex-pill" data-text="Yahan bahut badi baadh aayi hai, log chhat par madad ka intezaar kar rahe hain!">🌊 Baadh (Hindi)</button>
+          <button class="ex-pill" data-text="bhukamp">❓ Single word</button>
+          <button class="ex-pill" data-text="Huge wildfire spreading near Los Angeles, evacuations ordered">🔥 Wildfire</button>
+          <button class="ex-pill" data-text="My presentation was a total disaster, everyone laughed at me.">🤣 Metaphor</button>
+          <button class="ex-pill" data-text="Chemical plant mein blast hua hai, gas leak ho rahi hai Delhi mein">☣️ Hinglish</button>
+          <button class="ex-pill" data-text="Cyclone Biparjoy making landfall in Gujarat, wind speeds 150 kmph">🌀 Cyclone</button>
+          <button class="ex-pill" data-text="aag">🔥 Aag (single)</button>
+        </div>
+      </div>
+
+      <!-- History -->
+      <div class="history-wrap">
+        <div class="history-label">Recent Predictions</div>
+        <div id="history-list">
+          <div style="font-size:13px;color:var(--dim);text-align:center;padding:18px;">No predictions yet — start typing above</div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<!-- API status badge -->
+<div class="api-status disconnected" id="api-status">
+  <div class="st-dot"></div>
+  <span id="api-text">Checking Ollama…</span>
+</div>
+
+<script src="script.js"></script>
+</body>
+</html>
